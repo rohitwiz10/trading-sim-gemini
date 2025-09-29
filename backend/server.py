@@ -13,6 +13,8 @@ import yfinance as yf
 import asyncio
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import json
+import google.generativeai as genai
+import random
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
