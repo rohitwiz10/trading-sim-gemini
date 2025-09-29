@@ -33,6 +33,10 @@ api_router = APIRouter(prefix="/api")
 # Global scheduler
 scheduler = AsyncIOScheduler()
 
+# Configure Gemini
+genai.configure(api_key=os.environ.get('GEMINI_API_KEY'))
+model = genai.GenerativeModel('gemini-2.0-flash')
+
 # Pydantic Models
 class Portfolio(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
