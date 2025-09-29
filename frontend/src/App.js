@@ -21,7 +21,12 @@ import {
   Button,
   ThemeProvider,
   createTheme,
-  CssBaseline
+  CssBaseline,
+  Avatar,
+  Divider,
+  LinearProgress,
+  IconButton,
+  Badge
 } from '@mui/material';
 import {
   LineChart,
@@ -34,9 +39,24 @@ import {
   ResponsiveContainer,
   PieChart,
   Pie,
-  Cell
+  Cell,
+  AreaChart,
+  Area
 } from 'recharts';
-import { TrendingUp, TrendingDown, AccountBalance, ShowChart } from '@mui/icons-material';
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  AccountBalance, 
+  ShowChart, 
+  AutoGraph,
+  CurrencyRupee,
+  TrendingFlat,
+  Refresh,
+  Timeline,
+  PieChart as PieChartIcon,
+  Analytics,
+  SmartToy
+} from '@mui/icons-material';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
