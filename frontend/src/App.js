@@ -293,103 +293,194 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <AppBar position="static" elevation={2}>
-        <Toolbar>
-          <AccountBalance sx={{ mr: 2 }} />
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-            AI Portfolio Manager
-          </Typography>
-          <Typography variant="body2">
-            NSE/BSE Trading Simulation
-          </Typography>
+      
+      {/* Modern Header */}
+      <AppBar position="static" elevation={0} sx={{ 
+        background: 'linear-gradient(135deg, #0052cc 0%, #4285f4 100%)',
+        borderBottom: '1px solid rgba(255,255,255,0.1)'
+      }}>
+        <Toolbar sx={{ py: 1 }}>
+          <Box display="flex" alignItems="center" sx={{ mr: 3 }}>
+            <Avatar sx={{ 
+              bgcolor: 'rgba(255,255,255,0.15)', 
+              mr: 2,
+              width: 40,
+              height: 40
+            }}>
+              <SmartToy />
+            </Avatar>
+            <Box>
+              <Typography variant="h6" component="div" sx={{ 
+                fontWeight: 700,
+                letterSpacing: '-0.5px'
+              }}>
+                AI Portfolio Manager
+              </Typography>
+              <Typography variant="body2" sx={{ 
+                opacity: 0.8,
+                fontSize: '0.75rem'
+              }}>
+                Powered by Gemini AI
+              </Typography>
+            </Box>
+          </Box>
+          
+          <Box sx={{ flexGrow: 1 }} />
+          
+          <Box display="flex" alignItems="center" gap={2}>
+            <Chip 
+              label="NSE/BSE Live" 
+              size="small" 
+              sx={{ 
+                bgcolor: 'rgba(255,255,255,0.15)',
+                color: 'white',
+                fontWeight: 600
+              }}
+            />
+            <IconButton 
+              color="inherit" 
+              onClick={fetchData}
+              sx={{ 
+                bgcolor: 'rgba(255,255,255,0.1)',
+                '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
+              }}
+            >
+              <Refresh />
+            </IconButton>
+          </Box>
         </Toolbar>
       </AppBar>
 
-      <Container maxWidth="xl" sx={{ mt: 3, mb: 4 }}>
-        {/* Portfolio Summary Cards */}
-        <Grid container spacing={3} sx={{ mb: 3 }}>
+      <Container maxWidth="xl" sx={{ py: 4 }}>
+        {/* Enhanced Portfolio Summary Cards */}
+        <Grid container spacing={3} sx={{ mb: 4 }}>
           <Grid item xs={12} sm={6} md={3}>
-            <Card elevation={3}>
-              <CardContent>
-                <Box display="flex" justifyContent="space-between" alignItems="center">
+            <Card sx={{ 
+              background: 'linear-gradient(135deg, #0052cc 0%, #4285f4 100%)',
+              color: 'white',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+              <Box sx={{
+                position: 'absolute',
+                top: -20,
+                right: -20,
+                opacity: 0.1,
+                transform: 'rotate(15deg)'
+              }}>
+                <ShowChart sx={{ fontSize: 80 }} />
+              </Box>
+              <CardContent sx={{ position: 'relative', zIndex: 1 }}>
+                <Box display="flex" justifyContent="space-between" alignItems="flex-start">
                   <Box>
-                    <Typography color="textSecondary" gutterBottom variant="body2">
+                    <Typography variant="body2" sx={{ opacity: 0.8, mb: 1 }}>
                       Total Portfolio Value
                     </Typography>
-                    <Typography variant="h5" component="div" color="primary">
+                    <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
                       {formatCurrency(portfolio?.total_value || 0)}
                     </Typography>
+                    <LinearProgress 
+                      variant="determinate" 
+                      value={((portfolio?.total_value || 100000) / 100000) * 100}
+                      sx={{
+                        bgcolor: 'rgba(255,255,255,0.2)',
+                        '& .MuiLinearProgress-bar': {
+                          bgcolor: 'rgba(255,255,255,0.8)'
+                        }
+                      }}
+                    />
                   </Box>
-                  <ShowChart color="primary" fontSize="large" />
+                  <Avatar sx={{ bgcolor: 'rgba(255,255,255,0.2)', width: 48, height: 48 }}>
+                    <CurrencyRupee />
+                  </Avatar>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
           
           <Grid item xs={12} sm={6} md={3}>
-            <Card elevation={3}>
+            <Card>
               <CardContent>
-                <Box display="flex" justifyContent="space-between" alignItems="center">
+                <Box display="flex" justifyContent="space-between" alignItems="flex-start">
                   <Box>
-                    <Typography color="textSecondary" gutterBottom variant="body2">
+                    <Typography color="textSecondary" variant="body2" sx={{ mb: 1 }}>
                       Cash Balance
                     </Typography>
-                    <Typography variant="h6" component="div">
+                    <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
                       {formatCurrency(portfolio?.cash_balance || 0)}
                     </Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      {((portfolio?.cash_balance || 0) / (portfolio?.total_value || 1) * 100).toFixed(1)}% of portfolio
+                    </Typography>
                   </Box>
-                  <AccountBalance color="action" fontSize="large" />
+                  <Avatar sx={{ bgcolor: '#e3f2fd', color: '#1976d2', width: 48, height: 48 }}>
+                    <AccountBalance />
+                  </Avatar>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
           
           <Grid item xs={12} sm={6} md={3}>
-            <Card elevation={3}>
+            <Card>
               <CardContent>
-                <Box display="flex" justifyContent="space-between" alignItems="center">
+                <Box display="flex" justifyContent="space-between" alignItems="flex-start">
                   <Box>
-                    <Typography color="textSecondary" gutterBottom variant="body2">
+                    <Typography color="textSecondary" variant="body2" sx={{ mb: 1 }}>
                       Holdings Value
                     </Typography>
-                    <Typography variant="h6" component="div">
+                    <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
                       {formatCurrency(portfolio?.holdings_value || 0)}
                     </Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      {((portfolio?.holdings_value || 0) / (portfolio?.total_value || 1) * 100).toFixed(1)}% invested
+                    </Typography>
                   </Box>
-                  <Box sx={{ color: 'success.main' }}>
-                    <TrendingUp fontSize="large" />
-                  </Box>
+                  <Avatar sx={{ bgcolor: '#e8f5e8', color: '#2e7d32', width: 48, height: 48 }}>
+                    <Timeline />
+                  </Avatar>
                 </Box>
               </CardContent>
             </Card>
           </Grid>
           
           <Grid item xs={12} sm={6} md={3}>
-            <Card elevation={3}>
-              <CardContent>
-                <Box display="flex" justifyContent="space-between" alignItems="center">
+            <Card sx={{
+              background: portfolio?.daily_pnl >= 0 
+                ? 'linear-gradient(135deg, #00c851 0%, #69f0ae 100%)'
+                : 'linear-gradient(135deg, #ff3547 0%, #ff5722 100%)',
+              color: 'white',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+              <Box sx={{
+                position: 'absolute',
+                top: -20,
+                right: -20,
+                opacity: 0.1,
+                transform: 'rotate(15deg)'
+              }}>
+                {portfolio?.daily_pnl >= 0 ? 
+                  <TrendingUp sx={{ fontSize: 80 }} /> : 
+                  <TrendingDown sx={{ fontSize: 80 }} />
+                }
+              </Box>
+              <CardContent sx={{ position: 'relative', zIndex: 1 }}>
+                <Box display="flex" justifyContent="space-between" alignItems="flex-start">
                   <Box>
-                    <Typography color="textSecondary" gutterBottom variant="body2">
+                    <Typography variant="body2" sx={{ opacity: 0.8, mb: 1 }}>
                       Daily P&L
                     </Typography>
-                    <Typography 
-                      variant="h6" 
-                      component="div" 
-                      color={portfolio?.daily_pnl >= 0 ? 'success.main' : 'error.main'}
-                    >
+                    <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
                       {formatCurrency(portfolio?.daily_pnl || 0)}
                     </Typography>
-                    <Typography 
-                      variant="body2" 
-                      color={portfolio?.daily_pnl >= 0 ? 'success.main' : 'error.main'}
-                    >
-                      ({portfolio?.daily_pnl_percent?.toFixed(2) || 0}%)
+                    <Typography variant="h6" sx={{ opacity: 0.9 }}>
+                      {portfolio?.daily_pnl_percent?.toFixed(2) || 0}%
                     </Typography>
                   </Box>
-                  {portfolio?.daily_pnl >= 0 ? 
-                    <TrendingUp color="success" fontSize="large" /> : 
-                    <TrendingDown color="error" fontSize="large" />
-                  }
+                  <Avatar sx={{ bgcolor: 'rgba(255,255,255,0.2)', width: 48, height: 48 }}>
+                    {portfolio?.daily_pnl >= 0 ? <TrendingUp /> : <TrendingDown />}
+                  </Avatar>
                 </Box>
               </CardContent>
             </Card>
