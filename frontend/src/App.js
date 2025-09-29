@@ -1,53 +1,462 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import {
+  AppBar,
+  Toolbar,
+  Typography,
+  Container,
+  Grid,
+  Card,
+  CardContent,
+  Box,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Chip,
+  CircularProgress,
+  Button,
+  ThemeProvider,
+  createTheme,
+  CssBaseline
+} from '@mui/material';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell
+} from 'recharts';
+import { TrendingUp, TrendingDown, AccountBalance, ShowChart } from '@mui/icons-material';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Indian fintech theme
+const theme = createTheme({
+  palette: {
+    primary: {
+      main: '#1976d2',
+      light: '#42a5f5',
+      dark: '#1565c0',
+    },
+    secondary: {
+      main: '#ff9800',
+    },
+    success: {
+      main: '#4caf50',
+    },
+    error: {
+      main: '#f44336',
+    },
+    background: {
+      default: '#f5f5f5',
+    },
+  },
+  typography: {
+    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    h4: {
+      fontWeight: 600,
+    },
+    h6: {
+      fontWeight: 500,
+    },
+  },
+});
+
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8'];
+
+function App() {
+  const [portfolio, setPortfolio] = useState(null);
+  const [trades, setTrades] = useState([]);
+  const [holdings, setHoldings] = useState([]);
+  const [portfolioHistory, setPortfolioHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetchData();
+    const interval = setInterval(fetchData, 30000); // Refresh every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchData = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      setLoading(true);
+      
+      const [portfolioRes, tradesRes, holdingsRes, historyRes] = await Promise.all([
+        axios.get(`${API}/portfolio`),
+        axios.get(`${API}/trades`),
+        axios.get(`${API}/holdings`),
+        axios.get(`${API}/portfolio-history`)
+      ]);
+
+      setPortfolio(portfolioRes.data);
+      setTrades(tradesRes.data);
+      setHoldings(holdingsRes.data);
+      setPortfolioHistory(historyRes.data);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching data:', err);
+      setError('Failed to fetch data');
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const initializePortfolio = async () => {
+    try {
+      await axios.post(`${API}/initialize-portfolio`);
+      fetchData();
+    } catch (err) {
+      console.error('Error initializing portfolio:', err);
+    }
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-IN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  if (loading && !portfolio) {
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh">
+          <CircularProgress size={60} />
+        </Box>
+      </ThemeProvider>
+    );
+  }
+
+  if (error && !portfolio) {
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Container maxWidth="md" sx={{ mt: 4 }}>
+          <Card>
+            <CardContent sx={{ textAlign: 'center', py: 4 }}>
+              <Typography variant="h5" color="error" gutterBottom>
+                Welcome to AI Portfolio Manager
+              </Typography>
+              <Typography variant="body1" sx={{ mb: 3 }}>
+                Initialize your virtual portfolio with ₹1,00,000 to start trading
+              </Typography>
+              <Button
+                variant="contained"
+                color="primary"
+                size="large"
+                onClick={initializePortfolio}
+                startIcon={<AccountBalance />}
+              >
+                Initialize Portfolio
+              </Button>
+            </CardContent>
+          </Card>
+        </Container>
+      </ThemeProvider>
+    );
+  }
+
+  const chartData = portfolioHistory.map(record => ({
+    date: new Date(record.updated_at).toLocaleDateString('en-IN'),
+    value: record.total_value,
+    pnl: record.daily_pnl
+  }));
+
+  const pieData = holdings.map(holding => ({
+    name: holding.symbol.replace('.NS', ''),
+    value: holding.total_value,
+    quantity: holding.quantity
+  }));
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <AppBar position="static" elevation={2}>
+        <Toolbar>
+          <AccountBalance sx={{ mr: 2 }} />
+          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+            AI Portfolio Manager
+          </Typography>
+          <Typography variant="body2">
+            NSE/BSE Trading Simulation
+          </Typography>
+        </Toolbar>
+      </AppBar>
 
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+      <Container maxWidth="xl" sx={{ mt: 3, mb: 4 }}>
+        {/* Portfolio Summary Cards */}
+        <Grid container spacing={3} sx={{ mb: 3 }}>
+          <Grid item xs={12} sm={6} md={3}>
+            <Card elevation={3}>
+              <CardContent>
+                <Box display="flex" justifyContent="space-between" alignItems="center">
+                  <Box>
+                    <Typography color="textSecondary" gutterBottom variant="body2">
+                      Total Portfolio Value
+                    </Typography>
+                    <Typography variant="h5" component="div" color="primary">
+                      {formatCurrency(portfolio?.total_value || 0)}
+                    </Typography>
+                  </Box>
+                  <ShowChart color="primary" fontSize="large" />
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+          
+          <Grid item xs={12} sm={6} md={3}>
+            <Card elevation={3}>
+              <CardContent>
+                <Box display="flex" justifyContent="space-between" alignItems="center">
+                  <Box>
+                    <Typography color="textSecondary" gutterBottom variant="body2">
+                      Cash Balance
+                    </Typography>
+                    <Typography variant="h6" component="div">
+                      {formatCurrency(portfolio?.cash_balance || 0)}
+                    </Typography>
+                  </Box>
+                  <AccountBalance color="action" fontSize="large" />
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+          
+          <Grid item xs={12} sm={6} md={3}>
+            <Card elevation={3}>
+              <CardContent>
+                <Box display="flex" justifyContent="space-between" alignItems="center">
+                  <Box>
+                    <Typography color="textSecondary" gutterBottom variant="body2">
+                      Holdings Value
+                    </Typography>
+                    <Typography variant="h6" component="div">
+                      {formatCurrency(portfolio?.holdings_value || 0)}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ color: 'success.main' }}>
+                    <TrendingUp fontSize="large" />
+                  </Box>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+          
+          <Grid item xs={12} sm={6} md={3}>
+            <Card elevation={3}>
+              <CardContent>
+                <Box display="flex" justifyContent="space-between" alignItems="center">
+                  <Box>
+                    <Typography color="textSecondary" gutterBottom variant="body2">
+                      Daily P&L
+                    </Typography>
+                    <Typography 
+                      variant="h6" 
+                      component="div" 
+                      color={portfolio?.daily_pnl >= 0 ? 'success.main' : 'error.main'}
+                    >
+                      {formatCurrency(portfolio?.daily_pnl || 0)}
+                    </Typography>
+                    <Typography 
+                      variant="body2" 
+                      color={portfolio?.daily_pnl >= 0 ? 'success.main' : 'error.main'}
+                    >
+                      ({portfolio?.daily_pnl_percent?.toFixed(2) || 0}%)
+                    </Typography>
+                  </Box>
+                  {portfolio?.daily_pnl >= 0 ? 
+                    <TrendingUp color="success" fontSize="large" /> : 
+                    <TrendingDown color="error" fontSize="large" />
+                  }
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
+        {/* Charts */}
+        <Grid container spacing={3} sx={{ mb: 3 }}>
+          <Grid item xs={12} lg={8}>
+            <Card elevation={3}>
+              <CardContent>
+                <Typography variant="h6" gutterBottom>
+                  Portfolio Performance (30 Days)
+                </Typography>
+                <Box height={300}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip 
+                        formatter={(value, name) => [formatCurrency(value), name === 'value' ? 'Portfolio Value' : 'Daily P&L']}
+                      />
+                      <Legend />
+                      <Line 
+                        type="monotone" 
+                        dataKey="value" 
+                        stroke="#1976d2" 
+                        strokeWidth={2}
+                        name="Portfolio Value"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+          
+          <Grid item xs={12} lg={4}>
+            <Card elevation={3}>
+              <CardContent>
+                <Typography variant="h6" gutterBottom>
+                  Holdings Allocation
+                </Typography>
+                <Box height={300}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={pieData}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        outerRadius={80}
+                        fill="#8884d8"
+                        dataKey="value"
+                      >
+                        {pieData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value) => formatCurrency(value)} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
+        {/* Holdings Table */}
+        <Card elevation={3} sx={{ mb: 3 }}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>
+              Current Holdings
+            </Typography>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Symbol</strong></TableCell>
+                    <TableCell align="right"><strong>Quantity</strong></TableCell>
+                    <TableCell align="right"><strong>Avg Price</strong></TableCell>
+                    <TableCell align="right"><strong>Current Price</strong></TableCell>
+                    <TableCell align="right"><strong>Total Value</strong></TableCell>
+                    <TableCell align="right"><strong>P&L</strong></TableCell>
+                    <TableCell align="right"><strong>P&L %</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {holdings.map((holding) => (
+                    <TableRow key={holding.symbol}>
+                      <TableCell>
+                        <strong>{holding.symbol.replace('.NS', '')}</strong>
+                      </TableCell>
+                      <TableCell align="right">{holding.quantity}</TableCell>
+                      <TableCell align="right">{formatCurrency(holding.avg_price)}</TableCell>
+                      <TableCell align="right">{formatCurrency(holding.current_price)}</TableCell>
+                      <TableCell align="right">{formatCurrency(holding.total_value)}</TableCell>
+                      <TableCell 
+                        align="right" 
+                        sx={{ color: holding.pnl >= 0 ? 'success.main' : 'error.main' }}
+                      >
+                        {formatCurrency(holding.pnl)}
+                      </TableCell>
+                      <TableCell 
+                        align="right"
+                        sx={{ color: holding.pnl_percent >= 0 ? 'success.main' : 'error.main' }}
+                      >
+                        {holding.pnl_percent?.toFixed(2)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </CardContent>
+        </Card>
+
+        {/* Recent Trades */}
+        <Card elevation={3}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>
+              Recent Trades
+            </Typography>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>Date</strong></TableCell>
+                    <TableCell><strong>Symbol</strong></TableCell>
+                    <TableCell><strong>Action</strong></TableCell>
+                    <TableCell align="right"><strong>Quantity</strong></TableCell>
+                    <TableCell align="right"><strong>Price</strong></TableCell>
+                    <TableCell align="right"><strong>Total</strong></TableCell>
+                    <TableCell><strong>Reason</strong></TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {trades.slice(0, 10).map((trade) => (
+                    <TableRow key={trade.id}>
+                      <TableCell>{formatDate(trade.timestamp)}</TableCell>
+                      <TableCell>
+                        <strong>{trade.symbol.replace('.NS', '')}</strong>
+                      </TableCell>
+                      <TableCell>
+                        <Chip 
+                          label={trade.action}
+                          color={trade.action === 'BUY' ? 'success' : 'error'}
+                          size="small"
+                        />
+                      </TableCell>
+                      <TableCell align="right">{trade.quantity}</TableCell>
+                      <TableCell align="right">{formatCurrency(trade.price)}</TableCell>
+                      <TableCell align="right">{formatCurrency(trade.total_amount)}</TableCell>
+                      <TableCell>{trade.reason}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </CardContent>
+        </Card>
+      </Container>
+    </ThemeProvider>
   );
 }
 
