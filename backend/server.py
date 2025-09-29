@@ -107,6 +107,10 @@ def prepare_for_mongo(data):
 def parse_from_mongo(item):
     """Parse data from MongoDB"""
     if isinstance(item, dict):
+        # Remove MongoDB's _id field if present
+        if '_id' in item:
+            del item['_id']
+        
         for key, value in item.items():
             if isinstance(value, str) and 'T' in value:
                 try:
