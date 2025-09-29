@@ -61,34 +61,112 @@ import {
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Indian fintech theme
+// Professional fintech theme
 const theme = createTheme({
   palette: {
+    mode: 'light',
     primary: {
-      main: '#1976d2',
-      light: '#42a5f5',
-      dark: '#1565c0',
+      main: '#0052cc',
+      light: '#4285f4',
+      dark: '#003d99',
+      contrastText: '#ffffff',
     },
     secondary: {
-      main: '#ff9800',
+      main: '#ff6b35',
+      light: '#ff8a65',
+      dark: '#e64a19',
     },
     success: {
-      main: '#4caf50',
+      main: '#00c851',
+      light: '#69f0ae',
+      dark: '#00695c',
     },
     error: {
-      main: '#f44336',
+      main: '#ff3547',
+      light: '#ff5722',
+      dark: '#c62828',
+    },
+    warning: {
+      main: '#ffbb33',
+      light: '#ffc947',
+      dark: '#ff8f00',
     },
     background: {
-      default: '#f5f5f5',
+      default: '#f8fafc',
+      paper: '#ffffff',
+    },
+    text: {
+      primary: '#1e293b',
+      secondary: '#64748b',
     },
   },
   typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
     h4: {
+      fontWeight: 700,
+      fontSize: '2rem',
+      letterSpacing: '-0.01em',
+    },
+    h5: {
       fontWeight: 600,
+      fontSize: '1.5rem',
+      letterSpacing: '-0.01em',
     },
     h6: {
+      fontWeight: 600,
+      fontSize: '1.25rem',
+      letterSpacing: '-0.01em',
+    },
+    subtitle1: {
       fontWeight: 500,
+      fontSize: '1rem',
+    },
+    body1: {
+      fontSize: '0.875rem',
+      lineHeight: 1.5,
+    },
+    body2: {
+      fontSize: '0.75rem',
+      lineHeight: 1.4,
+    },
+  },
+  shape: {
+    borderRadius: 12,
+  },
+  components: {
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+          border: '1px solid #e2e8f0',
+          '&:hover': {
+            boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+            transform: 'translateY(-1px)',
+            transition: 'all 0.2s ease-in-out',
+          },
+        },
+      },
+    },
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          textTransform: 'none',
+          fontWeight: 600,
+          borderRadius: 8,
+          boxShadow: 'none',
+          '&:hover': {
+            boxShadow: '0 4px 12px rgb(0 0 0 / 0.15)',
+          },
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          fontWeight: 600,
+          letterSpacing: '0.01em',
+        },
+      },
     },
   },
 });
