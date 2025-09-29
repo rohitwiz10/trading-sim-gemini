@@ -551,6 +551,19 @@ async def startup_event():
     """Initialize the application"""
     logger.info("Starting AI Financial Advisor API")
     
+    # Schedule AI trading for market hours (9:15 AM IST on weekdays)
+    # For demo, we'll run it every 30 minutes during extended hours
+    scheduler.add_job(
+        execute_ai_trading,
+        'interval',
+        minutes=30,
+        id='ai_trading',
+        start_date=datetime.now(timezone.utc)
+    )
+    
+    scheduler.start()
+    logger.info("AI Trading scheduler started")
+    
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
