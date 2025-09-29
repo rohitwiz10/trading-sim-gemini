@@ -506,6 +506,28 @@ async def initialize_portfolio():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@api_router.post("/execute-ai-trade")
+async def trigger_ai_trade():
+    """Manually trigger AI trading analysis"""
+    await execute_ai_trading()
+    return {"status": "success", "message": "AI trading analysis completed"}
+
+@api_router.get("/ai-decisions")
+async def get_ai_decisions():
+    """Get AI trading decisions history"""
+    decisions = await db.ai_decisions.find().sort("timestamp", -1).limit(20).to_list(None)
+    return [parse_from_mongo(decision) for decision in decisions]
+
+@api_router.get("/nifty50-data")
+async def get_nifty50_data():
+    """Get current data for all NIFTY50 stocks"""
+    stock_data = {}
+    for symbol in NIFTY_50_STOCKS[:10]:  # Get first 10 for demo
+        data = await get_stock_data(symbol)
+        if data:
+            stock_data[symbol] = data
+    return stock_data
+
 # Include the router in the main app
 app.include_router(api_router)
 
