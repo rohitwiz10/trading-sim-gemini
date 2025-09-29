@@ -206,6 +206,142 @@ async def get_portfolio_summary():
             "daily_pnl_percent": 0.0
         }
 
+async def get_ai_trading_decision():
+    """Get AI-powered trading decision from Gemini"""
+    try:
+        # Get current portfolio status
+        portfolio = await get_portfolio_summary()
+        
+        # Get stock data for NIFTY 50 stocks (sample of 10 for analysis)
+        stock_sample = random.sample(NIFTY_50_STOCKS, 10)
+        stock_data = {}
+        
+        for symbol in stock_sample:
+            data = await get_stock_data(symbol)
+            if data:
+                stock_data[symbol] = data
+        
+        # Get current holdings
+        holdings = await db.holdings.find({"quantity": {"$gt": 0}}).to_list(None)
+        
+        # Prepare context for AI
+        context = f"""
+        You are an AI financial advisor managing a portfolio worth ₹{portfolio['total_value']:.2f}.
+        
+        Portfolio Details:
+        - Cash Balance: ₹{portfolio['cash_balance']:.2f}
+        - Holdings Value: ₹{portfolio['holdings_value']:.2f}
+        - Daily P&L: ₹{portfolio['daily_pnl']:.2f} ({portfolio['daily_pnl_percent']:.2f}%)
+        
+        Current Holdings:
+        {json.dumps([{
+            'symbol': h['symbol'], 
+            'quantity': h['quantity'], 
+            'avg_price': h['avg_price'],
+            'current_price': h.get('current_price', h['avg_price']),
+            'pnl_percent': h.get('pnl_percent', 0)
+        } for h in holdings], indent=2) if holdings else "No current holdings"}
+        
+        Available Stocks Data:
+        {json.dumps(stock_data, indent=2)}
+        
+        Trading Rules:
+        1. Max 25% allocation per stock
+        2. Maintain at least 10% cash buffer
+        3. Focus on liquid NSE stocks (NIFTY50)
+        4. Risk management is priority
+        5. Look for short-term opportunities
+        
+        Based on current market data and portfolio status, should I make any trades today?
+        
+        Respond in EXACTLY this JSON format:
+        {{
+            "should_trade": true/false,
+            "action": "BUY" or "SELL",
+            "symbol": "stock_symbol.NS",
+            "quantity": number,
+            "reasoning": "brief explanation of the decision",
+            "risk_level": "LOW/MEDIUM/HIGH",
+            "expected_return": "percentage expected"
+        }}
+        
+        If no trade is recommended, set should_trade to false and provide reasoning.
+        """
+        
+        response = await asyncio.to_thread(
+            model.generate_content, 
+            context
+        )
+        
+        # Parse AI response
+        ai_text = response.text.strip()
+        
+        # Extract JSON from response
+        import re
+        json_match = re.search(r'\{.*\}', ai_text, re.DOTALL)
+        if json_match:
+            decision = json.loads(json_match.group())
+            return decision
+        else:
+            return {"should_trade": False, "reasoning": "Failed to parse AI response"}
+            
+    except Exception as e:
+        logging.error(f"Error in AI trading decision: {str(e)}")
+        return {"should_trade": False, "reasoning": f"AI decision error: {str(e)}"}
+
+async def execute_ai_trading():
+    """Execute daily AI trading"""
+    try:
+        logging.info("Starting AI trading analysis...")
+        
+        # Get AI decision
+        decision = await get_ai_trading_decision()
+        
+        if decision.get("should_trade"):
+            symbol = decision.get("symbol")
+            action = decision.get("action")
+            quantity = decision.get("quantity", 1)
+            reasoning = decision.get("reasoning", "AI recommendation")
+            
+            # Validate the decision
+            if symbol and action and quantity > 0:
+                # Execute the trade
+                success = await execute_trade(symbol, action, quantity, f"AI Decision: {reasoning}")
+                
+                if success:
+                    logging.info(f"AI trade executed: {action} {quantity} shares of {symbol}")
+                    
+                    # Store AI analysis
+                    await db.ai_decisions.insert_one({
+                        "decision": decision,
+                        "executed": True,
+                        "timestamp": datetime.now(timezone.utc).isoformat()
+                    })
+                else:
+                    logging.warning(f"AI trade failed: {action} {quantity} shares of {symbol}")
+                    
+                    # Store failed decision
+                    await db.ai_decisions.insert_one({
+                        "decision": decision,
+                        "executed": False,
+                        "failure_reason": "Trade execution failed",
+                        "timestamp": datetime.now(timezone.utc).isoformat()
+                    })
+            else:
+                logging.warning(f"Invalid AI decision: {decision}")
+        else:
+            logging.info(f"AI recommends no trading today: {decision.get('reasoning')}")
+            
+            # Store no-trade decision
+            await db.ai_decisions.insert_one({
+                "decision": decision,
+                "executed": False,
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            })
+            
+    except Exception as e:
+        logging.error(f"Error in AI trading execution: {str(e)}")
+
 async def execute_trade(symbol: str, action: str, quantity: int, reason: str):
     """Execute a trade and update portfolio"""
     try:
